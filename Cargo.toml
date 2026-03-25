@@ -1,7 +1,7 @@
 [package]
 name = "ring2stdout"
 
-version = "0.2.0"
+version = "0.2.1"
 edition = "2018"
 
 #authors = "Ron Fox"
@@ -18,7 +18,7 @@ path="./src/main.rs"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-nscldaq_ringbuffer = "0.6.0"
-portman_client = "0.1.0"
+nscldaq_ringbuffer = "0.8.9"
+portman_client = "0.2.0"
 proctitle = "0.1.1"
-clap = "=2.27.1"
+clap = {version = "=4.6.0", features=["cargo"]}

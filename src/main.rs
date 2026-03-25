@@ -1,5 +1,5 @@
 pub mod ringmaster_client;
-use clap::{App, Arg};
+use clap::{command, value_parser, Arg};
 use proctitle;
 use std::fs;
 use std::io;
@@ -122,84 +122,72 @@ fn process_args() -> ProgramArguments {
     // Use clap to define the options described in the program comments:
     // then run a parse on the argv:
 
-    let parser = App::new("ring2stdout") // CARGO_BIN_NAME not in old versions.
+    let parser = command!()        
         .version(env!("CARGO_PKG_VERSION"))
         .author("Ron Fox")
         .about(env!("CARGO_PKG_DESCRIPTION"))
-        .arg(
-            Arg::with_name("directory")
-                .short("d")
+        .arg(Arg::new("directory")
+                .short('d')
                 .long("directory")
-                .value_name("DIRECTORY")
                 .help("Directory of ring buffer shared memory files managed by the ringmaster")
-                .takes_value(true)
-                .default_value("/dev/shm"),
+                .default_value("/dev/shm")
+                .value_parser(value_parser!(String))
         )
-        .arg(
-            Arg::with_name("ring_name")
-                .short("r")
+        .arg(Arg::new("ring_name")
+                .short('r')
                 .long("ring")
-                .value_name("RINGBUFFER")
                 .help("Name of the ring buffer we should take data from")
-                .takes_value(true)
-                .required(true),
+                .required(true)
+                .value_parser(value_parser!(String))
         )
         .arg(
-            Arg::with_name("portman")
-                .short("p")
+            Arg::new("portman")
+                .short('p')
                 .long("port")
-                .value_name("PORTMAN_PORT")
                 .help("TCP/IP port on which the port manager is listening")
-                .takes_value(true)
-                .default_value("30000"),
+                .default_value("30000")
+                .value_parser(value_parser!(u16))
         )
         .arg(
-            Arg::with_name("comment")
-                .short("c")
+            Arg::new("comment")
+                .short('c')
                 .long("comment")
-                .value_name("COMMENT")
-                .takes_value(true),
+                .default_value("")
+                .value_parser(value_parser!(String))
         )
         .get_matches();
 
     // override default directory - the diretory must exist:
 
-    if let Some(directory) = parser.value_of("directory") {
+    if let Some(directory) = parser.get_one::<String>("directory") {
         if fs::read_dir(directory).is_err() {
             eprintln!("{} Must be a readable directory", directory);
             process::exit(-1);
         } else {
-            result.directory = String::from(directory);
+            result.directory = directory.clone();
         }
     }
     // ring name must be present else the program can't run:
 
-    if let Some(ring) = parser.value_of("ring_name") {
+    if let Some(ring) = parser.get_one::<String>("ring_name") {
         // We'll validate the ring when we attempt to map it:
 
-        result.ring_name = String::from(ring);
+        result.ring_name = ring.clone();
     } else {
         eprintln!("The --ring option is required");
         process::exit(-1);
     }
     // Override the default port manager listen port.
 
-    if let Some(port) = parser.value_of("portman") {
-        // must parse as a u16:
+    if let Some(port) = parser.get_one::<u16>("portman") {
 
-        if let Ok(port_num) = port.parse::<u16>() {
-            result.portman = port_num;
-        } else {
-            eprintln!("The port number {} must be an unsigned integer.", port);
-            process::exit(-1);
-        }
+            result.portman = *port;
     }
     // If there's a comment set it - any sort of string is good:
 
-    if let Some(comment) = parser.value_of("comment") {
-        if comment != "" {
-            result.comment = String::from(comment);
-        }
+    if let Some(comment) = parser.get_one::<String>("comment") {
+        
+            result.comment = comment.clone();
     }
     result
 }
